@@ -1,0 +1,1516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GD Ride — Gedamu Kahsay Kahsay (GD) • Tigray, Northern Ethiopia</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Leaflet CSS for interactive Tigray pin map with automatic SVG fallback -->
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto', 'Helvetica', 'Arial', 'sans-serif'],
+          },
+          colors: {
+            obsidian: '#0B0F17',
+            charcoal: '#131A26',
+            slatecard: '#1A2232',
+            ambergold: '#D97706',
+            terracotta: '#B45309',
+            ochre: '#F59E0B',
+            highlandgreen: '#15803D',
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      overflow-x: hidden;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    /* Pulse animation for GD's Parent / Origin Hub pin in Tigray */
+    @-webkit-keyframes originPulse {
+      0% {
+        -webkit-transform: scale(0.95);
+        transform: scale(0.95);
+        box-shadow: 0 0 0 0 rgba(217, 119, 6, 0.7);
+      }
+      70% {
+        -webkit-transform: scale(1.05);
+        transform: scale(1.05);
+        box-shadow: 0 0 0 14px rgba(217, 119, 6, 0);
+      }
+      100% {
+        -webkit-transform: scale(0.95);
+        transform: scale(0.95);
+        box-shadow: 0 0 0 0 rgba(217, 119, 6, 0);
+      }
+    }
+
+    @keyframes originPulse {
+      0% {
+        -webkit-transform: scale(0.95);
+        transform: scale(0.95);
+        box-shadow: 0 0 0 0 rgba(217, 119, 6, 0.7);
+      }
+      70% {
+        -webkit-transform: scale(1.05);
+        transform: scale(1.05);
+        box-shadow: 0 0 0 14px rgba(217, 119, 6, 0);
+      }
+      100% {
+        -webkit-transform: scale(0.95);
+        transform: scale(0.95);
+        box-shadow: 0 0 0 0 rgba(217, 119, 6, 0);
+      }
+    }
+
+    .origin-pulse-ring {
+      -webkit-animation: originPulse 2.2s infinite;
+      animation: originPulse 2.2s infinite;
+    }
+
+    #tigray-map {
+      width: 100%;
+      min-height: 360px;
+      height: 440px;
+      z-index: 10;
+    }
+
+    @media (max-width: 768px) {
+      #tigray-map {
+        height: 350px;
+      }
+    }
+
+    .leaflet-popup-content-wrapper {
+      border-radius: 14px;
+      padding: 4px;
+      box-shadow: 0 12px 28px rgba(11, 15, 23, 0.22);
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 antialiased selection:bg-amber-500 selection:text-white">
+
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-40 bg-obsidian/95 backdrop-blur-md text-white border-b border-white/10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <!-- Brand + GD Initials Badge -->
+      <a href="#top" class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 via-amber-600 to-red-700 flex items-center justify-center font-extrabold text-white tracking-tight shadow-md shrink-0">
+          GD
+        </div>
+        <div class="truncate">
+          <div class="flex items-center gap-2">
+            <span class="font-bold text-base sm:text-lg tracking-tight text-white">GD Ride</span>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/20 text-amber-300 border border-amber-400/30">
+              Tigray • Northern Ethiopia
+            </span>
+          </div>
+          <p class="text-xs text-slate-400 truncate">Gedamu Kahsay Kahsay • BYD e2</p>
+        </div>
+      </a>
+
+      <!-- Navigation Links (Desktop) -->
+      <nav class="hidden md:flex items-center gap-6 text-sm font-medium text-slate-300">
+        <a href="#map-section" class="hover:text-amber-400 transition-colors">Tigray Pin Map</a>
+        <a href="#fare-estimator" class="hover:text-amber-400 transition-colors">Route & Fare</a>
+        <a href="#driver-profile" class="hover:text-amber-400 transition-colors">Driver GD</a>
+        <a href="#reviews" class="hover:text-amber-400 transition-colors">Reviews</a>
+      </nav>
+
+      <!-- Header Call & Book Actions -->
+      <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+        <a
+          href="tel:+251986277335"
+          class="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/15 text-amber-300 border border-white/10 transition"
+          title="Call Gedamu Kahsay Kahsay"
+        >
+          <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+          </svg>
+          <span>(+251)986277335</span>
+        </a>
+        <button
+          type="button"
+          onclick="copyDriverContact()"
+          class="hidden xl:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/15 text-slate-200 border border-white/10 transition cursor-pointer"
+          title="Copy GD Contact & BYD e2 Info"
+        >
+          <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+          </svg>
+          <span>Copy Contact</span>
+        </button>
+        <a
+          href="#booking-section"
+          class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-lg shadow-amber-500/20 transition"
+        >
+          <span>Book GD</span>
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+          </svg>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast / Inline Notification Banner -->
+  <div id="status-banner" class="fixed bottom-4 right-4 z-50 max-w-sm w-[calc(100%-2rem)] hidden">
+    <div class="rounded-2xl bg-obsidian text-white border border-amber-500/40 shadow-2xl p-4 flex items-start gap-3">
+      <div class="w-8 h-8 rounded-full bg-amber-500/20 text-amber-400 flex items-center justify-center shrink-0 mt-0.5">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
+        </svg>
+      </div>
+      <div class="flex-1 min-w-0">
+        <p id="status-banner-title" class="text-sm font-bold text-white">Notification</p>
+        <p id="status-banner-text" class="text-xs text-slate-300 mt-0.5"></p>
+      </div>
+      <button
+        type="button"
+        onclick="hideBanner()"
+        class="text-slate-400 hover:text-white p-1 rounded-lg transition cursor-pointer"
+        aria-label="Close notification"
+      >
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <main id="top">
+    <!-- Hero Section -->
+    <section class="relative bg-obsidian text-white overflow-hidden border-b border-slate-800">
+      <div class="absolute -top-24 -right-24 w-96 h-96 rounded-full bg-amber-500/10 blur-3xl pointer-events-none"></div>
+      <div class="absolute -bottom-24 -left-24 w-96 h-96 rounded-full bg-emerald-600/10 blur-3xl pointer-events-none"></div>
+
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 lg:py-16 relative z-10">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+          <!-- Left Hero Copy -->
+          <div class="lg:col-span-7 space-y-6">
+            <div class="inline-flex flex-wrap items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-medium text-amber-300">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></span>
+              <span>Tigray, Northern Ethiopia • Origin / Parent Hub Pin: Mekelle (13.4967° N, 39.4753° E)</span>
+            </div>
+
+            <h1 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-tight">
+              <span class="text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-amber-400 to-orange-500">BYD e2</span> Rides Across <span class="text-amber-300">Tigray, Northern Ethiopia</span> with <span class="underline decoration-amber-500/70 underline-offset-4">Gedamu Kahsay Kahsay (GD)</span>.
+            </h1>
+
+            <p class="text-base sm:text-lg text-slate-300 max-w-2xl leading-relaxed">
+              Ride with <strong class="text-white">Gedamu Kahsay Kahsay</strong> (<strong class="text-white">GD</strong>) in a modern <strong class="text-white">BYD e2</strong> across Tigray, Northern Ethiopia. Call or message <a href="tel:+251986277335" class="text-amber-300 font-semibold underline underline-offset-2">(+251)986277335</a> for trips across <strong class="text-white">Mekelle</strong>, <strong class="text-white">Wukro</strong>, <strong class="text-white">Adigrat</strong>, <strong class="text-white">Axum</strong>, and <strong class="text-white">Shire</strong>.
+            </p>
+
+            <!-- Hero CTAs: Book, Call, WhatsApp, Map -->
+            <div class="flex flex-wrap items-center gap-3 sm:gap-3.5 pt-1">
+              <a
+                href="#booking-section"
+                class="inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm sm:text-base shadow-xl shadow-amber-500/25 transition"
+              >
+                <span>Request a Ride with GD</span>
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M17 8l4 4m0 0l-4 4m4-4H3" />
+                </svg>
+              </a>
+              <a
+                href="tel:+251986277335"
+                class="inline-flex items-center justify-center gap-2 px-4 py-3.5 rounded-2xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 font-bold text-sm sm:text-base border border-emerald-400/30 transition"
+              >
+                <svg class="w-5 h-5 text-emerald-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+                </svg>
+                <span>Call (+251)986277335</span>
+              </a>
+              <a
+                href="https://wa.me/251986277335?text=Hello%20Gedamu%20(GD)%2C%20I%20would%20like%20to%20book%20a%20BYD%20e2%20ride%20in%20Tigray."
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex items-center justify-center gap-2 px-4 py-3.5 rounded-2xl bg-white/10 hover:bg-white/15 text-emerald-300 font-semibold text-sm sm:text-base border border-emerald-400/25 transition"
+              >
+                <span>WhatsApp GD</span>
+              </a>
+              <a
+                href="#map-section"
+                class="inline-flex items-center justify-center gap-2 px-4 py-3.5 rounded-2xl bg-white/10 hover:bg-white/15 text-white font-semibold text-sm sm:text-base border border-white/15 transition"
+              >
+                <span>Tigray Pin Map</span>
+              </a>
+            </div>
+
+            <!-- Key Driver Stats -->
+            <div class="grid grid-cols-3 gap-3 sm:gap-6 pt-4 border-t border-white/10 max-w-xl">
+              <div>
+                <p class="text-2xl sm:text-3xl font-extrabold text-amber-400">4.96★</p>
+                <p class="text-xs sm:text-sm text-slate-400">640+ Tigray Trips</p>
+              </div>
+              <div>
+                <p class="text-2xl sm:text-3xl font-extrabold text-white">BYD e2</p>
+                <p class="text-xs sm:text-sm text-slate-400">Smooth Electric Ride</p>
+              </div>
+              <div>
+                <p class="text-2xl sm:text-3xl font-extrabold text-emerald-400">GD</p>
+                <p class="text-xs sm:text-sm text-slate-400">Gedamu Kahsay Kahsay</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Hero Driver Summary Card -->
+          <div class="lg:col-span-5">
+            <div class="rounded-3xl bg-slatecard border border-white/10 p-5 sm:p-6 shadow-2xl space-y-5">
+              <div class="flex items-center gap-4">
+                <div class="relative shrink-0">
+                  <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-br from-amber-400 via-amber-600 to-red-800 flex items-center justify-center text-2xl sm:text-3xl font-extrabold text-white shadow-lg">
+                    GD
+                  </div>
+                  <span
+                    class="absolute -bottom-1.5 -right-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500 text-slate-950 border-2 border-slatecard"
+                  >
+                    ONLINE
+                  </span>
+                </div>
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center justify-between gap-2">
+                    <h2 class="text-lg sm:text-xl font-bold text-white truncate">Gedamu Kahsay Kahsay</h2>
+                    <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-500/20 text-amber-300 shrink-0">
+                      GD • BYD e2
+                    </span>
+                  </div>
+                  <p class="text-xs sm:text-sm text-slate-300 mt-0.5">
+                    Tigray, Northern Ethiopia • Mekelle Origin Hub
+                  </p>
+                  <p class="text-xs text-amber-300 font-medium mt-1">
+                    Phone: <a href="tel:+251986277335" class="underline hover:text-amber-200">(+251)986277335</a> • Tigrinya, Amharic & English
+                  </p>
+                </div>
+              </div>
+
+              <!-- Highlighted Origin / Parent Pin Callout -->
+              <div class="rounded-2xl bg-obsidian/80 border border-amber-500/30 p-4 space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-400">
+                    <span class="w-2.5 h-2.5 rounded-full bg-amber-500 origin-pulse-ring inline-block"></span>
+                    Origin / Parent Hub Pin (Tigray)
+                  </span>
+                  <button
+                    type="button"
+                    onclick="focusOriginPin()"
+                    class="text-xs font-semibold text-amber-300 hover:text-amber-200 underline underline-offset-2 cursor-pointer"
+                  >
+                    Center on Map
+                  </button>
+                </div>
+                <p class="text-sm font-semibold text-white">
+                  Mekelle Origin Hub — Tigray, Northern Ethiopia
+                </p>
+                <p class="text-xs text-slate-400 font-mono">
+                  13.4967° N, 39.4753° E • Driver GD (BYD e2)
+                </p>
+              </div>
+
+              <!-- Vehicle & Contact Snapshot -->
+              <div class="grid grid-cols-2 gap-3 text-xs">
+                <div class="rounded-xl bg-white/5 p-3 border border-white/10">
+                  <p class="text-slate-400">Vehicle</p>
+                  <p class="font-semibold text-white mt-0.5">BYD e2 (Electric)</p>
+                  <p class="text-slate-400 mt-0.5">Quiet AC • Up to 4 Riders</p>
+                </div>
+                <div class="rounded-xl bg-white/5 p-3 border border-white/10">
+                  <p class="text-slate-400">Direct Phone</p>
+                  <p class="font-semibold text-amber-300 mt-0.5">(+251)986277335</p>
+                  <p class="text-slate-400 mt-0.5">Tigray Regional & City</p>
+                </div>
+              </div>
+
+              <a
+                href="#booking-section"
+                class="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm transition"
+              >
+                <span>Set Pickup with GD</span>
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M9 5l7 7-7 7" />
+                </svg>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Tigray Map & Route / Fare Estimator Section -->
+    <section id="map-section" class="py-12 sm:py-16">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div>
+            <span class="inline-block px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-amber-100 text-amber-900">
+              Northern Ethiopia • Tigray Region
+            </span>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-2">
+              Interactive Tigray Pin Map & Route Estimator
+            </h2>
+            <p class="text-sm sm:text-base text-slate-600 mt-1 max-w-2xl">
+              Pinpointing GD's <strong class="text-slate-900">Origin / Parent Hub Pin</strong> in Tigray, Northern Ethiopia, alongside <strong class="text-slate-900">Mekelle</strong>, <strong class="text-slate-900">Wukro</strong>, <strong class="text-slate-900">Adigrat</strong>, <strong class="text-slate-900">Axum</strong>, and <strong class="text-slate-900">Shire</strong>.
+            </p>
+          </div>
+
+          <!-- Quick Pin Selector Buttons -->
+          <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Tigray Map Pins">
+            <button
+              type="button"
+              onclick="selectMapLocation('origin')"
+              id="btn-pin-origin"
+              class="pin-chip px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-600 text-white shadow-sm transition cursor-pointer"
+            >
+              ★ Origin Hub (Mekelle)
+            </button>
+            <button
+              type="button"
+              onclick="selectMapLocation('wukro')"
+              id="btn-pin-wukro"
+              class="pin-chip px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-slate-700 border border-slate-300 hover:border-amber-500 transition cursor-pointer"
+            >
+              Wukro
+            </button>
+            <button
+              type="button"
+              onclick="selectMapLocation('adigrat')"
+              id="btn-pin-adigrat"
+              class="pin-chip px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-slate-700 border border-slate-300 hover:border-amber-500 transition cursor-pointer"
+            >
+              Adigrat
+            </button>
+            <button
+              type="button"
+              onclick="selectMapLocation('axum')"
+              id="btn-pin-axum"
+              class="pin-chip px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-slate-700 border border-slate-300 hover:border-amber-500 transition cursor-pointer"
+            >
+              Axum
+            </button>
+            <button
+              type="button"
+              onclick="selectMapLocation('shire')"
+              id="btn-pin-shire"
+              class="pin-chip px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-slate-700 border border-slate-300 hover:border-amber-500 transition cursor-pointer"
+            >
+              Shire
+            </button>
+          </div>
+        </div>
+
+        <!-- Map + Fare Calculator Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+          <!-- Interactive Map Container (7 cols) -->
+          <div class="lg:col-span-7 rounded-3xl bg-white border border-slate-200 shadow-lg overflow-hidden">
+            <div class="px-5 py-3.5 bg-obsidian text-white flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2 text-xs sm:text-sm font-semibold">
+                <span class="w-3 h-3 rounded-full bg-amber-500 inline-block"></span>
+                <span>Origin / Parent Pin: Tigray, Northern Ethiopia</span>
+              </div>
+              <span id="map-mode-badge" class="text-[11px] px-2.5 py-0.5 rounded-full bg-white/10 text-amber-300 font-medium">
+                Loading Map...
+              </span>
+            </div>
+
+            <!-- Leaflet Map Target -->
+            <div id="tigray-map" class="relative bg-slate-100"></div>
+
+            <!-- Interactive SVG Fallback Map -->
+            <div id="tigray-svg-fallback" class="hidden p-4 sm:p-6 bg-gradient-to-b from-amber-50/70 to-slate-100">
+              <div class="flex items-center justify-between mb-2 text-xs text-slate-600">
+                <span class="font-semibold text-slate-800">Tigray Regional Pin Schematic (Northern Ethiopia)</span>
+                <span>Click any pin to inspect route</span>
+              </div>
+              <svg viewBox="0 0 640 400" class="w-full h-auto rounded-2xl border border-amber-200 bg-white shadow-inner">
+                <defs>
+                  <pattern id="tigrayGrid" width="40" height="40" patternUnits="userSpaceOnUse">
+                    <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#f1f5f9" stroke-width="1" />
+                  </pattern>
+                </defs>
+                <rect width="640" height="400" fill="url(#tigrayGrid)" />
+
+                <!-- Stylized Tigray Regional Boundary -->
+                <path
+                  d="M 105 100 L 250 55 L 435 62 L 548 132 L 520 248 L 445 335 L 290 355 L 155 305 L 95 205 Z"
+                  fill="#fef3c7"
+                  fill-opacity="0.55"
+                  stroke="#d97706"
+                  stroke-width="2.5"
+                  stroke-dasharray="6 4"
+                />
+                <text x="415" y="92" fill="#92400e" font-size="13" font-weight="700" opacity="0.8">
+                  TIGRAY REGION
+                </text>
+                <text x="395" y="110" fill="#b45309" font-size="10" font-weight="600" opacity="0.75">
+                  NORTHERN ETHIOPIA
+                </text>
+
+                <!-- Corridor Lines from Mekelle Origin (x=375, y=260) -->
+                <line x1="375" y1="260" x2="395" y2="185" stroke="#d97706" stroke-width="2.5" />
+                <line x1="395" y1="185" x2="420" y2="115" stroke="#d97706" stroke-width="2.5" />
+                <line x1="395" y1="185" x2="255" y2="140" stroke="#d97706" stroke-width="2.5" />
+                <line x1="255" y1="140" x2="155" y2="155" stroke="#d97706" stroke-width="2.5" />
+
+                <!-- Shire Pin (x=155, y=155) -->
+                <g class="cursor-pointer" onclick="selectMapLocation('shire')">
+                  <circle cx="155" cy="155" r="10" fill="#1e293b" stroke="#ffffff" stroke-width="2.5" />
+                  <text x="155" y="136" text-anchor="middle" fill="#0f172a" font-size="12" font-weight="700">Shire</text>
+                </g>
+
+                <!-- Axum Pin (x=255, y=140) -->
+                <g class="cursor-pointer" onclick="selectMapLocation('axum')">
+                  <circle cx="255" cy="140" r="10" fill="#1e293b" stroke="#ffffff" stroke-width="2.5" />
+                  <text x="255" y="121" text-anchor="middle" fill="#0f172a" font-size="12" font-weight="700">Axum</text>
+                </g>
+
+                <!-- Adigrat Pin (x=420, y=115) -->
+                <g class="cursor-pointer" onclick="selectMapLocation('adigrat')">
+                  <circle cx="420" cy="115" r="10" fill="#1e293b" stroke="#ffffff" stroke-width="2.5" />
+                  <text x="458" y="119" text-anchor="start" fill="#0f172a" font-size="12" font-weight="700">Adigrat</text>
+                </g>
+
+                <!-- Wukro Pin (x=395, y=185) -->
+                <g class="cursor-pointer" onclick="selectMapLocation('wukro')">
+                  <circle cx="395" cy="185" r="9" fill="#1e293b" stroke="#ffffff" stroke-width="2.5" />
+                  <text x="432" y="189" text-anchor="start" fill="#0f172a" font-size="12" font-weight="700">Wukro</text>
+                </g>
+
+                <!-- Highlighted Origin / Parent Pin: Mekelle Hub (x=375, y=260) -->
+                <g class="cursor-pointer" onclick="selectMapLocation('origin')">
+                  <circle cx="375" cy="260" r="22" fill="#f59e0b" fill-opacity="0.28" />
+                  <circle cx="375" cy="260" r="13" fill="#d97706" stroke="#ffffff" stroke-width="3" />
+                  <circle cx="375" cy="260" r="4.5" fill="#ffffff" />
+                  <rect x="242" y="278" width="266" height="34" rx="8" fill="#0b0f17" />
+                  <text x="375" y="293" text-anchor="middle" fill="#fbbf24" font-size="10.5" font-weight="700">
+                    ★ ORIGIN PIN: MEKELLE, TIGRAY
+                  </text>
+                  <text x="375" y="306" text-anchor="middle" fill="#e2e8f0" font-size="9.5">
+                    13.4967° N, 39.4753° E • GD (BYD e2)
+                  </text>
+                </g>
+              </svg>
+            </div>
+
+            <!-- Active Pin Details Bar -->
+            <div id="selected-pin-card" class="p-5 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div class="space-y-1">
+                <div class="flex items-center gap-2">
+                  <span id="pin-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-900">
+                    Origin / Parent Pin • Tigray
+                  </span>
+                  <span id="pin-coords" class="text-xs font-mono text-slate-500">13.4967° N, 39.4753° E</span>
+                </div>
+                <h3 id="pin-title" class="text-base sm:text-lg font-bold text-slate-900">
+                  Mekelle Origin Hub — Tigray, Northern Ethiopia
+                </h3>
+                <p id="pin-desc" class="text-xs sm:text-sm text-slate-600">
+                  GD's primary origin pin in Tigray, Northern Ethiopia, driving a BYD e2 across Mekelle and regional Tigray corridors.
+                </p>
+              </div>
+              <button
+                type="button"
+                onclick="useSelectedPinForBooking()"
+                class="px-4 py-2.5 rounded-xl bg-obsidian hover:bg-slate-800 text-white text-xs sm:text-sm font-bold shrink-0 transition cursor-pointer"
+              >
+                Use in Booking →
+              </button>
+            </div>
+          </div>
+
+          <!-- Route & Fare Estimator (5 cols) -->
+          <div id="fare-estimator" class="lg:col-span-5 rounded-3xl bg-white border border-slate-200 shadow-lg p-5 sm:p-6 space-y-5">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-amber-700">Tigray Route & Fare Estimator</span>
+              <h3 class="text-xl font-extrabold text-slate-900 mt-1">Estimate Your BYD e2 Trip</h3>
+              <p class="text-xs sm:text-sm text-slate-600 mt-1">
+                Indicative fares in Ethiopian Birr (ETB) across major Tigray cities and corridors.
+              </p>
+            </div>
+
+            <div class="space-y-4">
+              <div>
+                <label for="route-select" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                  Select Tigray Route
+                </label>
+                <select
+                  id="route-select"
+                  onchange="updateFareEstimate()"
+                  class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-3 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                >
+                  <option value="mekelle-city">Mekelle City Ride (Hawelti / Ayder / Quiha) — ~12 km</option>
+                  <option value="mekelle-wukro">Mekelle ↔ Wukro Corridor — ~47 km</option>
+                  <option value="mekelle-adigrat">Mekelle ↔ Adigrat Northern Corridor — ~116 km</option>
+                  <option value="mekelle-axum">Mekelle ↔ Axum Route — ~245 km</option>
+                  <option value="mekelle-shire">Mekelle ↔ Shire (Inda Selassie) Route — ~310 km</option>
+                </select>
+              </div>
+
+              <div>
+                <label for="ride-tier" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                  Service Option
+                </label>
+                <div class="grid grid-cols-2 gap-2.5" id="ride-tier">
+                  <button
+                    type="button"
+                    id="tier-standard"
+                    onclick="setRideTier('standard')"
+                    class="tier-btn p-3 rounded-xl border-2 border-amber-500 bg-amber-50 text-left transition cursor-pointer"
+                  >
+                    <p class="text-sm font-bold text-slate-900">GD BYD e2 Trip</p>
+                    <p class="text-xs text-slate-600">Up to 4 riders • AC</p>
+                  </button>
+                  <button
+                    type="button"
+                    id="tier-charter"
+                    onclick="setRideTier('charter')"
+                    class="tier-btn p-3 rounded-xl border border-slate-300 bg-white text-left hover:border-amber-400 transition cursor-pointer"
+                  >
+                    <p class="text-sm font-bold text-slate-900">Full-Day / Multi-Stop</p>
+                    <p class="text-xs text-slate-600">Flexible Tigray stops</p>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Fare Breakdown Box -->
+              <div class="rounded-2xl bg-obsidian text-white p-4 space-y-2.5">
+                <div class="flex items-center justify-between text-xs text-slate-400">
+                  <span>Estimated Distance</span>
+                  <span id="est-distance" class="font-semibold text-slate-200">~12 km</span>
+                </div>
+                <div class="flex items-center justify-between text-xs text-slate-400">
+                  <span>Estimated Travel Time</span>
+                  <span id="est-duration" class="font-semibold text-slate-200">25 – 35 mins</span>
+                </div>
+                <div class="border-t border-white/10 pt-2.5 flex items-baseline justify-between">
+                  <span class="text-sm font-semibold text-amber-300">Estimated Fare</span>
+                  <span id="est-fare" class="text-2xl font-extrabold text-white">450 ETB</span>
+                </div>
+                <p id="est-note" class="text-[11px] text-slate-400 leading-relaxed">
+                  Final fare confirmed directly with Gedamu Kahsay Kahsay (GD) before departure.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onclick="applyFareToBooking()"
+                class="w-full py-3 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm transition cursor-pointer"
+              >
+                Continue with This Route →
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Driver GD Bio, BYD e2 Vehicle & Tigray Coverage -->
+    <section id="driver-profile" class="py-12 sm:py-16 bg-white border-y border-slate-200">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+        <div class="max-w-3xl">
+          <span class="inline-block px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-emerald-100 text-emerald-900">
+            Driver Profile • Gedamu Kahsay Kahsay (GD)
+          </span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-2">
+            About Driver Gedamu Kahsay Kahsay (GD) & BYD e2
+          </h2>
+          <p class="text-sm sm:text-base text-slate-600 mt-2 leading-relaxed">
+            Operating across <strong class="text-slate-900">Tigray, Northern Ethiopia</strong>, <strong class="text-slate-900">Gedamu Kahsay Kahsay</strong> (initials <strong class="text-slate-900">GD</strong>) drives a <strong class="text-slate-900">BYD e2</strong> for city rides, airport transfers, family visits, and regional travel between Mekelle, Wukro, Adigrat, Axum, and Shire. Call directly at <a href="tel:+251986277335" class="text-amber-700 font-bold underline">(+251)986277335</a>.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <!-- Card 1: Driver Credentials -->
+          <div class="rounded-3xl bg-slate-50 border border-slate-200 p-6 space-y-4">
+            <div class="w-11 h-11 rounded-2xl bg-amber-500/15 text-amber-700 flex items-center justify-center font-extrabold text-base">
+              GD
+            </div>
+            <h3 class="text-lg font-bold text-slate-900">Driver Credentials</h3>
+            <ul class="space-y-2.5 text-sm text-slate-700">
+              <li class="flex items-start gap-2.5">
+                <span class="text-emerald-600 font-bold mt-0.5">✓</span>
+                <span><strong>Name & Initials:</strong> Gedamu Kahsay Kahsay (<strong class="text-slate-900">GD</strong>)</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <span class="text-emerald-600 font-bold mt-0.5">✓</span>
+                <span><strong>Phone:</strong> <a href="tel:+251986277335" class="font-bold text-amber-700 hover:underline">(+251)986277335</a></span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <span class="text-emerald-600 font-bold mt-0.5">✓</span>
+                <span><strong>Languages:</strong> Tigrinya, Amharic & English</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <span class="text-emerald-600 font-bold mt-0.5">✓</span>
+                <span><strong>Experience:</strong> 9+ years navigating Tigray & Northern Ethiopia</span>
+              </li>
+            </ul>
+          </div>
+
+          <!-- Card 2: BYD e2 Vehicle -->
+          <div class="rounded-3xl bg-slate-50 border border-slate-200 p-6 space-y-4">
+            <div class="w-11 h-11 rounded-2xl bg-slate-900 text-amber-400 flex items-center justify-center">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0z" />
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h1M5 17a2 2 0 104 0m-4 0a2 2 0 114 0m6 0a2 2 0 104 0m-4 0a2 2 0 114 0" />
+              </svg>
+            </div>
+            <h3 class="text-lg font-bold text-slate-900">Vehicle: BYD e2</h3>
+            <ul class="space-y-2.5 text-sm text-slate-700">
+              <li class="flex items-start gap-2.5">
+                <span class="text-amber-600 font-bold mt-0.5">•</span>
+                <span><strong>Car Model:</strong> <strong class="text-slate-900">BYD e2</strong> electric passenger car</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <span class="text-amber-600 font-bold mt-0.5">•</span>
+                <span><strong>Seating:</strong> Up to 4 riders + luggage space</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <span class="text-amber-600 font-bold mt-0.5">•</span>
+                <span><strong>Cabin Comfort:</strong> Quiet electric drive, air conditioning & clean seats</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <span class="text-amber-600 font-bold mt-0.5">•</span>
+                <span><strong>Readiness:</strong> Routine pre-trip safety & charge checks</span>
+              </li>
+            </ul>
+          </div>
+
+          <!-- Card 3: Tigray Coverage -->
+          <div class="rounded-3xl bg-slate-50 border border-slate-200 p-6 space-y-4">
+            <div class="w-11 h-11 rounded-2xl bg-emerald-600/15 text-emerald-800 flex items-center justify-center">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
+              </svg>
+            </div>
+            <h3 class="text-lg font-bold text-slate-900">Tigray Coverage Zones</h3>
+            <ul class="space-y-2.5 text-sm text-slate-700">
+              <li class="flex items-start gap-2.5">
+                <span class="text-emerald-600 font-bold mt-0.5">★</span>
+                <span><strong>Origin Pin:</strong> Mekelle (13.4967° N, 39.4753° E)</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <span class="text-amber-600 font-bold mt-0.5">•</span>
+                <span><strong>Eastern & Northern Tigray:</strong> Wukro & Adigrat</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <span class="text-amber-600 font-bold mt-0.5">•</span>
+                <span><strong>Central & Northwestern Tigray:</strong> Axum & Shire</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <span class="text-amber-600 font-bold mt-0.5">•</span>
+                <span><strong>Direct Booking:</strong> Call or WhatsApp <a href="tel:+251986277335" class="font-semibold text-amber-700 underline">(+251)986277335</a></span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Ride Booking Form & Confirmation Pass -->
+    <section id="booking-section" class="py-12 sm:py-16">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          <!-- Booking Form (7 cols) -->
+          <div class="lg:col-span-7 rounded-3xl bg-white border border-slate-200 shadow-xl p-6 sm:p-8">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-5 border-b border-slate-100">
+              <div>
+                <span class="text-xs font-bold uppercase tracking-wider text-amber-700">Direct Ride Request</span>
+                <h2 class="text-2xl font-extrabold text-slate-900 mt-1">Book Gedamu Kahsay Kahsay (GD)</h2>
+              </div>
+              <span class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
+                BYD e2 • Tigray
+              </span>
+            </div>
+
+            <form id="ride-booking-form" onsubmit="handleBookingSubmit(event)" class="mt-6 space-y-5">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label for="rider-name" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                    Your Full Name *
+                  </label>
+                  <input
+                    type="text"
+                    id="rider-name"
+                    required
+                    placeholder="e.g., Selamawit Tesfay"
+                    class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                  />
+                </div>
+                <div>
+                  <label for="rider-phone" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                    Phone / WhatsApp Number *
+                  </label>
+                  <input
+                    type="tel"
+                    id="rider-phone"
+                    required
+                    placeholder="+251 9X XXX XXXX"
+                    class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                  />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label for="pickup-location" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                    Pickup Location in Tigray *
+                  </label>
+                  <input
+                    type="text"
+                    id="pickup-location"
+                    required
+                    value="Mekelle Origin Hub (13.4967° N, 39.4753° E)"
+                    class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                  />
+                </div>
+                <div>
+                  <label for="dropoff-location" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                    Drop-off Destination *
+                  </label>
+                  <input
+                    type="text"
+                    id="dropoff-location"
+                    required
+                    placeholder="e.g., Wukro / Adigrat / Axum / Shire"
+                    class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                  />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label for="pickup-date" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                    Pickup Date *
+                  </label>
+                  <input
+                    type="date"
+                    id="pickup-date"
+                    required
+                    class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                  />
+                </div>
+                <div>
+                  <label for="pickup-time" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                    Pickup Time *
+                  </label>
+                  <input
+                    type="time"
+                    id="pickup-time"
+                    required
+                    value="08:30"
+                    class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                  />
+                </div>
+                <div>
+                  <label for="passenger-count" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                    Passengers
+                  </label>
+                  <select
+                    id="passenger-count"
+                    class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                  >
+                    <option value="1 Passenger">1 Passenger</option>
+                    <option value="2 Passengers" selected>2 Passengers</option>
+                    <option value="3 Passengers">3 Passengers</option>
+                    <option value="4 Passengers">4 Passengers</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label for="trip-notes" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                  Trip Notes or Luggage Details (Optional)
+                </label>
+                <textarea
+                  id="trip-notes"
+                  rows="2"
+                  placeholder="Landmark, luggage count, return trip, or regional route notes..."
+                  class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                ></textarea>
+              </div>
+
+              <div class="flex flex-col sm:flex-row gap-3">
+                <button
+                  type="submit"
+                  class="flex-1 py-3.5 px-6 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm sm:text-base shadow-lg shadow-amber-500/20 transition cursor-pointer"
+                >
+                  Confirm Ride Request with GD
+                </button>
+                <a
+                  href="tel:+251986277335"
+                  class="py-3.5 px-5 rounded-2xl bg-obsidian hover:bg-slate-800 text-white font-bold text-sm text-center transition"
+                >
+                  Call (+251)986277335
+                </a>
+              </div>
+            </form>
+          </div>
+
+          <!-- Booking Pass Card (5 cols) -->
+          <div class="lg:col-span-5 rounded-3xl bg-obsidian text-white border border-slate-800 shadow-xl p-6 sm:p-7 space-y-5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-amber-400">Booking Pass</span>
+              <span id="booking-status-pill" class="px-3 py-1 rounded-full text-xs font-bold bg-white/10 text-slate-300">
+                Awaiting Request
+              </span>
+            </div>
+
+            <div id="confirmation-placeholder" class="rounded-2xl bg-white/5 border border-white/10 p-5 space-y-3">
+              <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-xl bg-amber-500 text-slate-950 font-extrabold flex items-center justify-center shrink-0">
+                  GD
+                </div>
+                <div>
+                  <p class="font-bold text-white">Gedamu Kahsay Kahsay (GD)</p>
+                  <p class="text-xs text-slate-400">BYD e2 • (+251)986277335 • Tigray Hub</p>
+                </div>
+              </div>
+              <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                Submit your ride details on the left to generate a booking summary you can copy or share directly via call or WhatsApp.
+              </p>
+              <div class="flex flex-wrap gap-2 pt-1">
+                <a
+                  href="tel:+251986277335"
+                  class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold transition"
+                >
+                  Call (+251)986277335
+                </a>
+                <a
+                  href="https://wa.me/251986277335?text=Hello%20Gedamu%20(GD)%2C%20I%20would%20like%20to%20book%20a%20BYD%20e2%20ride%20in%20Tigray."
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="px-3.5 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-400/30 text-xs font-bold transition"
+                >
+                  WhatsApp (+251)986277335
+                </a>
+              </div>
+            </div>
+
+            <div id="confirmation-details" class="hidden rounded-2xl bg-emerald-950/40 border border-emerald-500/40 p-5 space-y-3">
+              <div class="flex items-center justify-between border-b border-white/10 pb-2.5">
+                <span class="text-xs text-emerald-300 font-bold uppercase">Confirmed Dispatch</span>
+                <span id="conf-ref" class="text-xs font-mono font-bold text-white bg-white/10 px-2.5 py-0.5 rounded-md">
+                  #GD-8492
+                </span>
+              </div>
+              <dl class="space-y-2 text-xs sm:text-sm">
+                <div class="flex justify-between gap-2">
+                  <dt class="text-slate-400">Driver:</dt>
+                  <dd class="font-bold text-amber-300 text-right">Gedamu Kahsay Kahsay (GD)</dd>
+                </div>
+                <div class="flex justify-between gap-2">
+                  <dt class="text-slate-400">Phone:</dt>
+                  <dd class="font-semibold text-emerald-300 text-right"><a href="tel:+251986277335" class="underline">(+251)986277335</a></dd>
+                </div>
+                <div class="flex justify-between gap-2">
+                  <dt class="text-slate-400">Car:</dt>
+                  <dd class="font-semibold text-white text-right">BYD e2</dd>
+                </div>
+                <div class="flex justify-between gap-2">
+                  <dt class="text-slate-400">Rider:</dt>
+                  <dd id="conf-rider" class="font-semibold text-white text-right">—</dd>
+                </div>
+                <div class="flex justify-between gap-2">
+                  <dt class="text-slate-400">Pickup:</dt>
+                  <dd id="conf-pickup" class="font-semibold text-white text-right">—</dd>
+                </div>
+                <div class="flex justify-between gap-2">
+                  <dt class="text-slate-400">Drop-off:</dt>
+                  <dd id="conf-dropoff" class="font-semibold text-white text-right">—</dd>
+                </div>
+                <div class="flex justify-between gap-2">
+                  <dt class="text-slate-400">When:</dt>
+                  <dd id="conf-when" class="font-semibold text-white text-right">—</dd>
+                </div>
+                <div class="flex justify-between gap-2 pt-2 border-t border-white/10">
+                  <dt class="text-slate-300 font-semibold">Est. Fare:</dt>
+                  <dd id="conf-fare" class="font-extrabold text-amber-400 text-base">—</dd>
+                </div>
+              </dl>
+              <div class="grid grid-cols-2 gap-2 pt-2">
+                <a
+                  href="tel:+251986277335"
+                  class="py-2.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold text-center transition"
+                >
+                  Call (+251)986277335
+                </a>
+                <button
+                  type="button"
+                  onclick="copyBookingSummary()"
+                  class="py-2.5 px-3 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold transition cursor-pointer"
+                >
+                  Copy Summary
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Rider Reviews Section -->
+    <section id="reviews" class="py-12 sm:py-16 bg-white border-t border-slate-200">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div>
+            <span class="inline-block px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-amber-100 text-amber-900">
+              Rider Feedback
+            </span>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-2">
+              Trusted by Riders Across Tigray
+            </h2>
+          </div>
+          <div class="flex items-center gap-3 bg-slate-50 border border-slate-200 rounded-2xl px-4 py-2.5">
+            <span class="text-2xl font-extrabold text-slate-900">4.96</span>
+            <div>
+              <p class="text-xs font-bold text-amber-600">★★★★★</p>
+              <p class="text-xs text-slate-500">Based on 640+ Tigray rides</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <article class="rounded-3xl bg-slate-50 border border-slate-200 p-6 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-amber-500 text-sm font-bold">★★★★★</span>
+              <span class="text-xs text-slate-500">Mekelle City</span>
+            </div>
+            <p class="text-sm text-slate-700 leading-relaxed">
+              "Gedamu (GD) arrived on time in his BYD e2. Very smooth and quiet ride around Mekelle with helpful communication."
+            </p>
+            <p class="text-xs font-bold text-slate-900 pt-1">— Merhawit G., Mekelle</p>
+          </article>
+
+          <article class="rounded-3xl bg-slate-50 border border-slate-200 p-6 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-amber-500 text-sm font-bold">★★★★★</span>
+              <span class="text-xs text-slate-500">Wukro & Adigrat</span>
+            </div>
+            <p class="text-sm text-slate-700 leading-relaxed">
+              "Booked GD via (+251)986277335 for a trip north through Wukro and Adigrat. Reliable, courteous, and familiar with every route."
+            </p>
+            <p class="text-xs font-bold text-slate-900 pt-1">— Daniel K., Northern Tigray</p>
+          </article>
+
+          <article class="rounded-3xl bg-slate-50 border border-slate-200 p-6 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-amber-500 text-sm font-bold">★★★★★</span>
+              <span class="text-xs text-slate-500">Axum & Shire</span>
+            </div>
+            <p class="text-sm text-slate-700 leading-relaxed">
+              "Comfortable BYD e2 cabin and dependable planning for longer Tigray travel. Easy to reach and clear upfront fare estimates."
+            </p>
+            <p class="text-xs font-bold text-slate-900 pt-1">— Hiwot T., Tigray</p>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-obsidian text-slate-400 border-t border-slate-800 py-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
+      <div class="flex flex-wrap items-center gap-2.5">
+        <span class="w-7 h-7 rounded-lg bg-amber-500 text-slate-950 font-extrabold flex items-center justify-center">GD</span>
+        <span>Gedamu Kahsay Kahsay • BYD e2 • <a href="tel:+251986277335" class="text-amber-300 hover:underline">(+251)986277335</a> • Tigray, Northern Ethiopia</span>
+      </div>
+      <p class="text-slate-500">
+        Origin Hub: Mekelle (13.4967° N, 39.4753° E) • Estimated fares are indicative for planning.
+      </p>
+    </div>
+  </footer>
+
+  <!-- Leaflet JS CDN -->
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+
+  <script>
+    /**
+     * Tigray, Northern Ethiopia Locations & Pins Data
+     * 'origin' pinpoints GD's Origin / Parent Hub in Mekelle, Tigray.
+     */
+    var TIGRAY_LOCATIONS = {
+      origin: {
+        id: 'origin',
+        badge: 'Origin / Parent Pin • Tigray',
+        title: 'Mekelle Origin Hub — Tigray, Northern Ethiopia',
+        coordsText: '13.4967° N, 39.4753° E',
+        lat: 13.4967,
+        lng: 39.4753,
+        zoom: 12,
+        pickupLabel: 'Mekelle Origin Hub (13.4967° N, 39.4753° E)',
+        desc: "GD's primary origin pin in Tigray, Northern Ethiopia, driving a BYD e2 across Mekelle and regional Tigray corridors."
+      },
+      wukro: {
+        id: 'wukro',
+        badge: 'Eastern Tigray Pin',
+        title: 'Wukro — Eastern Tigray Corridor',
+        coordsText: '13.7900° N, 39.6000° E',
+        lat: 13.7900,
+        lng: 39.6000,
+        zoom: 10,
+        pickupLabel: 'Wukro Hub, Tigray',
+        desc: 'Key route stop along the Mekelle–Wukro–Adigrat corridor in Tigray.'
+      },
+      adigrat: {
+        id: 'adigrat',
+        badge: 'Northern Tigray Pin',
+        title: 'Adigrat — Northern Tigray',
+        coordsText: '14.2770° N, 39.4620° E',
+        lat: 14.2770,
+        lng: 39.4620,
+        zoom: 9,
+        pickupLabel: 'Adigrat Town Center, Tigray',
+        desc: 'Northern Tigray town served by Gedamu Kahsay Kahsay (GD) in his BYD e2.'
+      },
+      axum: {
+        id: 'axum',
+        badge: 'Central Tigray Pin',
+        title: 'Axum — Tigray Region',
+        coordsText: '14.1211° N, 38.7234° E',
+        lat: 14.1211,
+        lng: 38.7234,
+        zoom: 8,
+        pickupLabel: 'Axum Central, Tigray',
+        desc: 'Regional Tigray destination connected with Mekelle and Shire.'
+      },
+      shire: {
+        id: 'shire',
+        badge: 'Northwestern Tigray Pin',
+        title: 'Shire (Inda Selassie) — Tigray Region',
+        coordsText: '14.1000° N, 38.2833° E',
+        lat: 14.1000,
+        lng: 38.2833,
+        zoom: 8,
+        pickupLabel: 'Shire (Inda Selassie), Tigray',
+        desc: 'Northwestern Tigray route option with advance booking via (+251)986277335.'
+      }
+    };
+
+    /**
+     * Route Fare Matrix across Tigray (in ETB)
+     */
+    var ROUTE_FARES = {
+      'mekelle-city': {
+        distance: '~12 km',
+        duration: '25 – 35 mins',
+        standardFare: 450,
+        charterFare: 1800,
+        dropoffHint: 'Ayder / Quiha / Hawelti, Mekelle',
+        note: 'Typical intra-city ride in Mekelle, Tigray. Full-day option covers multi-stop city errands.'
+      },
+      'mekelle-wukro': {
+        distance: '~47 km',
+        duration: '1 hr – 1 hr 20 mins',
+        standardFare: 1950,
+        charterFare: 3600,
+        dropoffHint: 'Wukro, Tigray',
+        note: 'Regional route between Mekelle and Wukro in Tigray.'
+      },
+      'mekelle-adigrat': {
+        distance: '~116 km',
+        duration: '2.5 – 3 hrs',
+        standardFare: 4400,
+        charterFare: 7200,
+        dropoffHint: 'Adigrat, Tigray',
+        note: 'Northern Tigray route between Mekelle and Adigrat.'
+      },
+      'mekelle-axum': {
+        distance: '~245 km',
+        duration: '4.5 – 5.5 hrs',
+        standardFare: 8800,
+        charterFare: 13500,
+        dropoffHint: 'Axum, Tigray',
+        note: 'Long-distance Tigray trip between Mekelle and Axum.'
+      },
+      'mekelle-shire': {
+        distance: '~310 km',
+        duration: '5.5 – 6.5 hrs',
+        standardFare: 11200,
+        charterFare: 16500,
+        dropoffHint: 'Shire (Inda Selassie), Tigray',
+        note: 'Extended Tigray corridor between Mekelle and Shire; advance scheduling recommended.'
+      }
+    };
+
+    var activeLocationId = 'origin';
+    var activeTier = 'standard';
+    var leafletMap = null;
+    var leafletMarkers = {};
+    var usingLeaflet = false;
+    var lastBookingText = '';
+
+    /**
+     * Show non-blocking notification banner
+     */
+    function showBanner(title, message) {
+      var banner = document.getElementById('status-banner');
+      document.getElementById('status-banner-title').textContent = title;
+      document.getElementById('status-banner-text').textContent = message;
+      banner.classList.remove('hidden');
+
+      if (window.__bannerTimer) {
+        clearTimeout(window.__bannerTimer);
+      }
+      window.__bannerTimer = setTimeout(function () {
+        banner.classList.add('hidden');
+      }, 4200);
+    }
+
+    function hideBanner() {
+      document.getElementById('status-banner').classList.add('hidden');
+    }
+
+    /**
+     * Smooth scroll helper with broad browser fallback
+     */
+    function scrollToElementById(id) {
+      var el = document.getElementById(id);
+      if (!el) return;
+      try {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } catch (e) {
+        el.scrollIntoView(true);
+      }
+    }
+
+    /**
+     * Initialize Leaflet map with automatic fallback to interactive Tigray SVG map
+     */
+    function initTigrayMap() {
+      var mapEl = document.getElementById('tigray-map');
+      var fallbackEl = document.getElementById('tigray-svg-fallback');
+      var badgeEl = document.getElementById('map-mode-badge');
+
+      try {
+        if (typeof L === 'undefined') {
+          throw new Error('Leaflet library unavailable');
+        }
+
+        leafletMap = L.map('tigray-map', {
+          center: [TIGRAY_LOCATIONS.origin.lat, TIGRAY_LOCATIONS.origin.lng],
+          zoom: 8,
+          scrollWheelZoom: false
+        });
+
+        var tileLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          maxZoom: 18,
+          attribution: '&copy; OpenStreetMap contributors • Tigray, Northern Ethiopia'
+        });
+
+        var tileErrors = 0;
+        tileLayer.on('tileerror', function () {
+          tileErrors += 1;
+          if (tileErrors > 8 && !usingLeaflet) {
+            if (leafletMap) {
+              leafletMap.remove();
+              leafletMap = null;
+            }
+            mapEl.classList.add('hidden');
+            fallbackEl.classList.remove('hidden');
+            badgeEl.textContent = 'Interactive Tigray Map';
+          }
+        });
+
+        tileLayer.addTo(leafletMap);
+
+        var locs = Object.keys(TIGRAY_LOCATIONS).map(function (k) {
+          return TIGRAY_LOCATIONS[k];
+        });
+
+        locs.forEach(function (loc) {
+          var isOrigin = loc.id === 'origin';
+          var icon = L.divIcon({
+            className: 'custom-tigray-pin',
+            html: isOrigin
+              ? '<div style="display:flex;flex-direction:column;align-items:center;transform:translate(-50%,-80%);">' +
+                  '<span style="background:#0b0f17;color:#fbbf24;font-size:11px;font-weight:800;padding:3px 8px;border-radius:999px;white-space:nowrap;border:1.5px solid #f59e0b;box-shadow:0 6px 14px rgba(0,0,0,0.3);">★ ORIGIN: GD • BYD e2 (MEKELLE)</span>' +
+                  '<span style="margin-top:4px;width:20px;height:20px;border-radius:999px;background:#d97706;border:3px solid #ffffff;box-shadow:0 0 0 6px rgba(217,119,6,0.35);display:block;"></span>' +
+                '</div>'
+              : '<div style="display:flex;flex-direction:column;align-items:center;transform:translate(-50%,-80%);">' +
+                  '<span style="background:#ffffff;color:#0f172a;font-size:11px;font-weight:700;padding:2px 7px;border-radius:8px;white-space:nowrap;border:1px solid #cbd5e1;box-shadow:0 4px 10px rgba(15,23,42,0.15);">' + loc.title.split('—')[0].trim() + '</span>' +
+                  '<span style="margin-top:3px;width:13px;height:13px;border-radius:999px;background:#0f172a;border:2.5px solid #ffffff;display:block;"></span>' +
+                '</div>',
+            iconSize: [0, 0]
+          });
+
+          var marker = L.marker([loc.lat, loc.lng], { icon: icon }).addTo(leafletMap);
+          marker.bindPopup(
+            '<div style="font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;min-width:195px;">' +
+              '<p style="font-size:10px;font-weight:800;text-transform:uppercase;color:#b45309;margin:0 0 2px 0;">' + loc.badge + '</p>' +
+              '<p style="font-size:13px;font-weight:700;color:#0f172a;margin:0 0 4px 0;">' + loc.title + '</p>' +
+              '<p style="font-size:11px;color:#475569;margin:0 0 6px 0;">' + loc.desc + '</p>' +
+              '<p style="font-size:10px;font-family:monospace;color:#64748b;margin:0;">' + loc.coordsText + ' • GD (BYD e2)</p>' +
+            '</div>'
+          );
+
+          marker.on('click', function () {
+            selectMapLocation(loc.id, false);
+          });
+
+          leafletMarkers[loc.id] = marker;
+        });
+
+        usingLeaflet = true;
+        badgeEl.textContent = 'Live Map • Tigray, Northern Ethiopia';
+      } catch (err) {
+        mapEl.classList.add('hidden');
+        fallbackEl.classList.remove('hidden');
+        badgeEl.textContent = 'Interactive Tigray Schematic';
+      }
+    }
+
+    /**
+     * Select and highlight a pin on the Tigray map
+     */
+    function selectMapLocation(locId, panMap) {
+      if (typeof panMap === 'undefined') {
+        panMap = true;
+      }
+      var loc = TIGRAY_LOCATIONS[locId];
+      if (!loc) return;
+
+      activeLocationId = locId;
+
+      document.getElementById('pin-badge').textContent = loc.badge;
+      document.getElementById('pin-coords').textContent = loc.coordsText;
+      document.getElementById('pin-title').textContent = loc.title;
+      document.getElementById('pin-desc').textContent = loc.desc;
+
+      var chips = document.querySelectorAll('.pin-chip');
+      for (var i = 0; i < chips.length; i++) {
+        chips[i].className =
+          'pin-chip px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-slate-700 border border-slate-300 hover:border-amber-500 transition cursor-pointer';
+      }
+
+      var activeBtn = document.getElementById('btn-pin-' + locId);
+      if (activeBtn) {
+        activeBtn.className =
+          'pin-chip px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-600 text-white shadow-sm transition cursor-pointer';
+      }
+
+      if (usingLeaflet && leafletMap && panMap) {
+        leafletMap.setView([loc.lat, loc.lng], loc.zoom, { animate: true });
+        if (leafletMarkers[locId]) {
+          leafletMarkers[locId].openPopup();
+        }
+      }
+    }
+
+    /**
+     * Center specifically on GD's Origin / Parent Hub Pin in Tigray
+     */
+    function focusOriginPin() {
+      selectMapLocation('origin', true);
+      scrollToElementById('map-section');
+    }
+
+    /**
+     * Apply selected pin to the booking form's pickup field
+     */
+    function useSelectedPinForBooking() {
+      var loc = TIGRAY_LOCATIONS[activeLocationId] || TIGRAY_LOCATIONS.origin;
+      var pickupInput = document.getElementById('pickup-location');
+      pickupInput.value = loc.pickupLabel;
+      scrollToElementById('booking-section');
+      showBanner('Pickup Updated', 'Set pickup location to ' + loc.title + '.');
+    }
+
+    /**
+     * Ride tier toggle (BYD e2 Trip vs Full-Day / Multi-Stop)
+     */
+    function setRideTier(tier) {
+      activeTier = tier;
+      var stdBtn = document.getElementById('tier-standard');
+      var chrBtn = document.getElementById('tier-charter');
+
+      if (tier === 'standard') {
+        stdBtn.className = 'tier-btn p-3 rounded-xl border-2 border-amber-500 bg-amber-50 text-left transition cursor-pointer';
+        chrBtn.className = 'tier-btn p-3 rounded-xl border border-slate-300 bg-white text-left hover:border-amber-400 transition cursor-pointer';
+      } else {
+        chrBtn.className = 'tier-btn p-3 rounded-xl border-2 border-amber-500 bg-amber-50 text-left transition cursor-pointer';
+        stdBtn.className = 'tier-btn p-3 rounded-xl border border-slate-300 bg-white text-left hover:border-amber-400 transition cursor-pointer';
+      }
+
+      updateFareEstimate();
+    }
+
+    /**
+     * Recalculate and display estimated fare in ETB
+     */
+    function updateFareEstimate() {
+      var routeKey = document.getElementById('route-select').value;
+      var route = ROUTE_FARES[routeKey] || ROUTE_FARES['mekelle-city'];
+      var fareAmount = activeTier === 'standard' ? route.standardFare : route.charterFare;
+
+      document.getElementById('est-distance').textContent = route.distance;
+      document.getElementById('est-duration').textContent = route.duration;
+      document.getElementById('est-fare').textContent = fareAmount.toLocaleString() + ' ETB';
+      document.getElementById('est-note').textContent = route.note;
+
+      return { route: route, fareAmount: fareAmount };
+    }
+
+    /**
+     * Transfer route and fare from estimator into booking form
+     */
+    function applyFareToBooking() {
+      var est = updateFareEstimate();
+      var dropoffInput = document.getElementById('dropoff-location');
+      if (!dropoffInput.value.trim()) {
+        dropoffInput.value = est.route.dropoffHint;
+      }
+      scrollToElementById('booking-section');
+      showBanner('Route Applied', 'Estimated fare (' + est.fareAmount.toLocaleString() + ' ETB) loaded into your booking.');
+    }
+
+    /**
+     * Handle booking submission and render booking pass
+     */
+    function handleBookingSubmit(event) {
+      event.preventDefault();
+
+      try {
+        var riderName = document.getElementById('rider-name').value.trim();
+        var riderPhone = document.getElementById('rider-phone').value.trim();
+        var pickup = document.getElementById('pickup-location').value.trim();
+        var dropoff = document.getElementById('dropoff-location').value.trim();
+        var dateVal = document.getElementById('pickup-date').value;
+        var timeVal = document.getElementById('pickup-time').value;
+        var passengers = document.getElementById('passenger-count').value;
+        var notes = document.getElementById('trip-notes').value.trim();
+
+        if (!riderName || !riderPhone || !pickup || !dropoff) {
+          showBanner('Missing Details', 'Please complete all required ride fields.');
+          return;
+        }
+
+        var est = updateFareEstimate();
+        var fareAmount = est.fareAmount;
+        var refCode = '#GD-' + Math.floor(1000 + Math.random() * 9000);
+        var whenStr = dateVal + ' at ' + timeVal + ' (' + passengers + ')';
+
+        document.getElementById('conf-ref').textContent = refCode;
+        document.getElementById('conf-rider').textContent = riderName + ' (' + riderPhone + ')';
+        document.getElementById('conf-pickup').textContent = pickup;
+        document.getElementById('conf-dropoff').textContent = dropoff;
+        document.getElementById('conf-when').textContent = whenStr;
+        document.getElementById('conf-fare').textContent = fareAmount.toLocaleString() + ' ETB';
+
+        document.getElementById('confirmation-placeholder').classList.add('hidden');
+        document.getElementById('confirmation-details').classList.remove('hidden');
+
+        var pill = document.getElementById('booking-status-pill');
+        pill.textContent = 'Confirmed • GD';
+        pill.className = 'px-3 py-1 rounded-full text-xs font-bold bg-emerald-500 text-slate-950';
+
+        lastBookingText = [
+          'GD Ride Booking (' + refCode + ') — Tigray, Northern Ethiopia',
+          'Driver: Gedamu Kahsay Kahsay (GD) • Car: BYD e2',
+          'Driver Phone: (+251)986277335',
+          'Rider: ' + riderName + ' (' + riderPhone + ')',
+          'Pickup: ' + pickup,
+          'Drop-off: ' + dropoff,
+          'Schedule: ' + whenStr,
+          'Estimated Fare: ' + fareAmount.toLocaleString() + ' ETB',
+          notes ? 'Notes: ' + notes : ''
+        ]
+          .filter(Boolean)
+          .join('\n');
+
+        showBanner('Ride Request Confirmed', 'Reference ' + refCode + ' created for Gedamu Kahsay Kahsay (GD, BYD e2).');
+      } catch (err) {
+        showBanner('Booking Error', 'Unable to process booking request. Please check your entries.');
+      }
+    }
+
+    /**
+     * Copy helper using execCommand fallback for broad browser & iframe compatibility
+     */
+    function copyTextFallback(text, successTitle, successMsg) {
+      try {
+        var tempArea = document.createElement('textarea');
+        tempArea.value = text;
+        tempArea.setAttribute('readonly', '');
+        tempArea.style.position = 'fixed';
+        tempArea.style.top = '0';
+        tempArea.style.left = '-9999px';
+        document.body.appendChild(tempArea);
+        tempArea.focus();
+        tempArea.select();
+        document.execCommand('copy');
+        document.body.removeChild(tempArea);
+        showBanner(successTitle, successMsg);
+      } catch (e) {
+        showBanner('Copy Notice', 'Select and copy the text manually.');
+      }
+    }
+
+    function copyDriverContact() {
+      copyTextFallback(
+        'Driver: Gedamu Kahsay Kahsay (GD) • Phone: (+251)986277335 • Car: BYD e2 • Tigray Origin Hub: Mekelle (13.4967° N, 39.4753° E)',
+        'Copied GD Contact Info',
+        'Gedamu Kahsay Kahsay, (+251)986277335, and BYD e2 details copied.'
+      );
+    }
+
+    function copyBookingSummary() {
+      if (!lastBookingText) return;
+      copyTextFallback(
+        lastBookingText,
+        'Booking Copied',
+        'Your GD Ride booking summary has been copied.'
+      );
+    }
+
+    function initializePortal() {
+      if (window.__portalInitialized) return;
+      window.__portalInitialized = true;
+
+      var dateInput = document.getElementById('pickup-date');
+      if (dateInput && !dateInput.value) {
+        var today = new Date();
+        var yyyy = today.getFullYear();
+        var mm = String(today.getMonth() + 1);
+        if (mm.length < 2) mm = '0' + mm;
+        var dd = String(today.getDate());
+        if (dd.length < 2) dd = '0' + dd;
+        dateInput.value = yyyy + '-' + mm + '-' + dd;
+      }
+
+      updateFareEstimate();
+      initTigrayMap();
+      selectMapLocation('origin', false);
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initializePortal);
+    } else {
+      initializePortal();
+    }
+    window.addEventListener('load', initializePortal);
+  </script>
+</body>
+</html>
